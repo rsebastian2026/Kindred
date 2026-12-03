@@ -1,0 +1,206 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global catch-all default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'favoriteActivityIds', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'favoriteActivityIds', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.favoriteActivityIds is list
+        && data.favoriteActivityIds.size() <= 60
+        && (data.favoriteActivityIds.size() == 0 || (data.favoriteActivityIds[0] is string && data.favoriteActivityIds[0].size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTimeBlock(data, userId) {
+      return data.keys().hasAll(['ownerId', 'day', 'title', 'category', 'startMinutes', 'endMinutes', 'completed', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'day', 'title', 'category', 'startMinutes', 'endMinutes', 'completed', 'notes', 'linkedActivityId', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category in ['bonding', 'work', 'study', 'routine']
+        && data.startMinutes is int && data.startMinutes >= 0 && data.startMinutes <= 1439
+        && data.endMinutes is int && data.endMinutes > data.startMinutes && data.endMinutes <= 1440
+        && data.completed is bool
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && (!('linkedActivityId' in data) || isValidId(data.linkedActivityId))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMoment(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dateISO', 'dayLabel', 'activityTitle', 'durationMinutes', 'note', 'mood', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dateISO', 'dayLabel', 'activityTitle', 'linkedActivityId', 'durationMinutes', 'note', 'mood', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.dateISO is string && data.dateISO.size() >= 4 && data.dateISO.size() <= 20
+        && data.dayLabel is string && data.dayLabel.size() >= 1 && data.dayLabel.size() <= 60
+        && data.activityTitle is string && data.activityTitle.size() >= 1 && data.activityTitle.size() <= 140
+        && (!('linkedActivityId' in data) || isValidId(data.linkedActivityId))
+        && data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 360
+        && data.note is string && data.note.size() >= 1 && data.note.size() <= 600
+        && data.mood in ['joyful', 'calm', 'curious', 'tired-sweet']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomActivity(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'category', 'durationMinutes', 'prepMinutes', 'energyLevel', 'playMode', 'skillFocus', 'summary', 'supplies', 'steps', 'connectionPrompt', 'whyHeLovesIt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'category', 'durationMinutes', 'prepMinutes', 'energyLevel', 'playMode', 'skillFocus', 'summary', 'supplies', 'steps', 'connectionPrompt', 'whyHeLovesIt', 'imageUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['Sensory & Pouring', 'Motor & Movement', 'Language & Story', 'Fine Motor & Build', 'Side-by-Side Study', 'Calm & Bedtime']
+        && data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 120
+        && data.prepMinutes is int && data.prepMinutes >= 0 && data.prepMinutes <= 30
+        && data.energyLevel in ['low', 'moderate', 'active']
+        && data.playMode in ['1-on-1', 'side-by-side']
+        && data.skillFocus is string && data.skillFocus.size() <= 120
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.supplies is list && data.supplies.size() <= 15
+        && (data.supplies.size() == 0 || (data.supplies[0] is string && data.supplies[0].size() <= 120))
+        && data.steps is list && data.steps.size() >= 1 && data.steps.size() <= 10
+        && (data.steps[0] is string && data.steps[0].size() <= 300)
+        && data.connectionPrompt is string && data.connectionPrompt.size() <= 300
+        && data.whyHeLovesIt is string && data.whyHeLovesIt.size() <= 300
+        && (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 300))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideo(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'skillTag', 'durationLabel', 'coViewPrompt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'url', 'skillTag', 'durationLabel', 'coViewPrompt', 'createdAt', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.url is string && data.url.size() >= 8 && data.url.size() <= 500
+        && data.skillTag is string && data.skillTag.size() <= 120
+        && data.durationLabel is string && data.durationLabel.size() <= 40
+        && data.coViewPrompt is string && data.coViewPrompt.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /workspaces/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['favoriteActivityIds', 'updatedAt']);
+      allow delete: if false;
+
+      match /blocks/{blockId} {
+        allow get: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(blockId) && isOwner(userId)
+          && isValidTimeBlock(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(userId));
+        allow update: if isValidId(userId) && isValidId(blockId) && isOwner(userId)
+          && isValidTimeBlock(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workspaces/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['day', 'title', 'category', 'startMinutes', 'endMinutes', 'completed', 'notes', 'linkedActivityId', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(blockId) && isOwner(userId);
+      }
+
+      match /moments/{momentId} {
+        allow get: if isValidId(userId) && isValidId(momentId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(momentId) && isOwner(userId)
+          && isValidMoment(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(userId));
+        allow update: if isValidId(userId) && isValidId(momentId) && isOwner(userId)
+          && isValidMoment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workspaces/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['dateISO', 'dayLabel', 'activityTitle', 'linkedActivityId', 'durationMinutes', 'note', 'mood', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(momentId) && isOwner(userId);
+      }
+
+      match /customActivities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+          && isValidCustomActivity(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(userId));
+        allow update: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+          && isValidCustomActivity(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workspaces/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'durationMinutes', 'prepMinutes', 'energyLevel', 'playMode', 'skillFocus', 'summary', 'supplies', 'steps', 'connectionPrompt', 'whyHeLovesIt', 'imageUrl', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+
+      match /videos/{videoId} {
+        allow get: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(videoId) && isOwner(userId)
+          && isValidVideo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/workspaces/$(userId));
+        allow update: if isValidId(userId) && isValidId(videoId) && isOwner(userId)
+          && isValidVideo(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/workspaces/$(userId))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'skillTag', 'durationLabel', 'coViewPrompt', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(videoId) && isOwner(userId);
+      }
+    }
+  }
+}

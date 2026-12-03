@@ -1,0 +1,6 @@
+{
+  "name": "Kindred",
+  "description": "A calm daily time-blocking planner and curated 2-year-old bonding activity guide for working student moms.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
