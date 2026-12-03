@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   BookHeart,
   Clock,
+  Copy,
+  ExternalLink,
   LayoutGrid,
   Menu,
   MonitorPlay,
@@ -28,7 +31,14 @@ import { MomentsLog } from './components/MomentsLog';
 import { TimeBlockModal } from './components/TimeBlockModal';
 import { ActivityDetailModal } from './components/ActivityDetailModal';
 import { GmailAuthControl } from './components/GmailAuthControl';
-import { signInWithGmail, signOutGmail, subscribeToAuthSession } from './firebase';
+import {
+  AuthDiagnostic,
+  describeFirebaseAuthError,
+  resolveAuthRedirect,
+  signInWithGmail,
+  signOutGmail,
+  subscribeToAuthSession,
+} from './firebase';
 import {
   addCustomActivityFs,
   addMomentFs,
@@ -72,6 +82,8 @@ export default function App() {
   const [authReady, setAuthReady] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [syncingCloud, setSyncingCloud] = useState(false);
+  const [authDiagnostic, setAuthDiagnostic] = useState<AuthDiagnostic | null>(null);
+  const [copiedHost, setCopiedHost] = useState(false);
 
   const [blocks, setBlocks] = useState<TimeBlock[]>(() => {
     try {
@@ -196,7 +208,21 @@ export default function App() {
       setIsSignedIn(session.isSignedIn);
       setUserUid(session.uid);
       setAuthReady(true);
+      if (session.isSignedIn) {
+        setAuthDiagnostic(null);
+      }
     });
+
+    resolveAuthRedirect()
+      .then((completed) => {
+        if (completed) {
+          showToast('Signed in with Gmail and connected to your private cloud workspace.');
+        }
+      })
+      .catch((err) => {
+        setAuthDiagnostic(describeFirebaseAuthError(err));
+      });
+
     return () => unsubscribe();
   }, []);
 
@@ -244,19 +270,21 @@ export default function App() {
 
   const handleGmailSignIn = async () => {
     setAuthBusy(true);
+    setAuthDiagnostic(null);
     try {
       const ok = await signInWithGmail();
       if (ok) {
         showToast('Signed in with Gmail and connected to your private cloud workspace.');
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user') || msg.includes('cancelled-popup-request')) {
-        showToast('Gmail sign-in was cancelled.');
-      } else if (msg.includes('popup-blocked')) {
-        showToast('Please allow pop-ups in your browser to log in with Gmail.');
+      const diag = describeFirebaseAuthError(err);
+      if (
+        diag.code === 'auth/popup-closed-by-user' ||
+        diag.code === 'auth/cancelled-popup-request'
+      ) {
+        showToast(diag.title);
       } else {
-        showToast('Unable to complete Gmail sign-in right now.');
+        setAuthDiagnostic(diag);
       }
     } finally {
       setAuthBusy(false);
@@ -690,6 +718,66 @@ export default function App() {
               >
                 <X className="w-4 h-4" />
               </button>
+            </div>
+          </div>
+        )}
+
+        {/* Persistent Auth Diagnostic Banner (e.g., auth/unauthorized-domain after GitHub deploy) */}
+        {authDiagnostic && (
+          <div className="px-4 sm:px-6 lg:px-8 pt-4">
+            <div className="max-w-6xl mx-auto rounded-xl bg-amber-50 border border-amber-300 p-4 space-y-2.5">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="text-sm font-semibold text-amber-950">
+                      {authDiagnostic.title}
+                      <span className="ml-2 text-xs font-mono-tabular font-normal text-amber-800">
+                        ({authDiagnostic.code})
+                      </span>
+                    </div>
+                    <p className="text-xs text-amber-900 leading-relaxed">
+                      {authDiagnostic.detail}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAuthDiagnostic(null)}
+                  className="p-1 text-amber-700 hover:text-amber-950"
+                  aria-label="Dismiss sign-in diagnostic"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pl-6">
+                {authDiagnostic.isUnauthorizedDomain && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(authDiagnostic.hostname);
+                      setCopiedHost(true);
+                      window.setTimeout(() => setCopiedHost(false), 2000);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-amber-950 bg-white border border-amber-300 hover:bg-amber-100/60 rounded-lg transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    {copiedHost
+                      ? `Copied ${authDiagnostic.hostname}`
+                      : `Copy Domain: ${authDiagnostic.hostname}`}
+                  </button>
+                )}
+                <a
+                  href={authDiagnostic.consoleUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-amber-800 hover:bg-amber-900 rounded-lg transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open Firebase Auth Settings
+                </a>
+              </div>
             </div>
           </div>
         )}

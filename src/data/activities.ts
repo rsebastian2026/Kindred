@@ -1,12 +1,16 @@
 import { ToddlerActivity } from '../types';
+import sensoryPouringImg from '../assets/images/sensory_pouring_play_1796314714048.jpg';
+import woodenBlocksImg from '../assets/images/wooden_blocks_play_1796314715107.jpg';
+import cozyStorytimeImg from '../assets/images/cozy_storytime_corner_1796314713415.jpg';
+import cardboardRampImg from '../assets/images/cardboard_ramp_play_1796314716251.jpg';
 
 export const CATEGORY_IMAGES: Record<string, string> = {
-  'Sensory & Pouring': '/src/assets/images/sensory_pouring_play_1796314714048.jpg',
-  'Fine Motor & Build': '/src/assets/images/wooden_blocks_play_1796314715107.jpg',
-  'Language & Story': '/src/assets/images/cozy_storytime_corner_1796314713415.jpg',
-  'Motor & Movement': '/src/assets/images/cardboard_ramp_play_1796314716251.jpg',
-  'Side-by-Side Study': '/src/assets/images/sensory_pouring_play_1796314714048.jpg',
-  'Calm & Bedtime': '/src/assets/images/cozy_storytime_corner_1796314713415.jpg',
+  'Sensory & Pouring': sensoryPouringImg,
+  'Fine Motor & Build': woodenBlocksImg,
+  'Language & Story': cozyStorytimeImg,
+  'Motor & Movement': cardboardRampImg,
+  'Side-by-Side Study': sensoryPouringImg,
+  'Calm & Bedtime': cozyStorytimeImg,
 };
 
 export const TODDLER_ACTIVITIES: ToddlerActivity[] = [
@@ -34,7 +38,7 @@ export const TODDLER_ACTIVITIES: ToddlerActivity[] = [
     ],
     connectionPrompt: '"Look how full the green bowl is! Can we pour the yellow ones into the big cup?"',
     whyHeLovesIt: 'Two-year-olds crave purposeful pouring and transferring tasks that mimic grown-up kitchen work.',
-    imageUrl: '/src/assets/images/sensory_pouring_play_1796314714048.jpg',
+    imageUrl: sensoryPouringImg,
   },
   {
     id: 'cardboard-car-ramp',
@@ -59,7 +63,7 @@ export const TODDLER_ACTIVITIES: ToddlerActivity[] = [
     ],
     connectionPrompt: '"Ready, set, zoom! Did the red car or the wooden truck go further?"',
     whyHeLovesIt: 'Predictable motion plus countdowns build anticipation, shared laughter, and early physics intuition.',
-    imageUrl: '/src/assets/images/cardboard_ramp_play_1796314716251.jpg',
+    imageUrl: cardboardRampImg,
   },
   {
     id: 'block-garage-build',
@@ -83,7 +87,7 @@ export const TODDLER_ACTIVITIES: ToddlerActivity[] = [
     ],
     connectionPrompt: '"Beep-beep! Where is the truck driving today—to the park or home for a nap?"',
     whyHeLovesIt: 'Combines his love for vehicles with collaborative building and early turn-taking.',
-    imageUrl: '/src/assets/images/wooden_blocks_play_1796314715107.jpg',
+    imageUrl: woodenBlocksImg,
   },
   {
     id: 'picture-walk-story',
@@ -107,7 +111,7 @@ export const TODDLER_ACTIVITIES: ToddlerActivity[] = [
     ],
     connectionPrompt: '"Wait—where is the little fox hiding? Let us tap his nose gently!"',
     whyHeLovesIt: 'Snuggling close while steering the story gives a 2-year-old both security and voice.',
-    imageUrl: '/src/assets/images/cozy_storytime_corner_1796314713415.jpg',
+    imageUrl: cozyStorytimeImg,
   },
   {
     id: 'muffin-tin-sort',
